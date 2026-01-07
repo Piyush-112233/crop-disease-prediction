@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CropVista | Crop Disease Predictor</title>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+
+  <!-- Animations -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css"/>
+
+  <!-- Optional Loader Styling -->
+  <style>
+    html {
+      font-family: 'Poppins', sans-serif;
+      background-color: #f9f9f9;
+      background-image: url('/static/assets/main_farm.jpeg'); /* Corrected image path */
+      background-size: cover; /* Use cover instead of contain */
+      background-position: center center; /* Centers the image */
+      background-repeat: no-repeat;
+      color: #333;
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+
+    .loader {
+      width: 40px;
+      height: 40px;
+      border: 5px solid #eee;
+      border-top: 5px solid #4CAF50;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 1rem auto;
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .upload-area {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border: 2px dashed #ccc;
+      padding: 2rem;
+      border-radius: 8px;
+      background: #f9f9f9;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .upload-area img#previewImg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      z-index: 1;
+      border-radius: 8px;
+    }
+
+    .upload-area.preview-active i,
+    .upload-area.preview-active p {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <style>
+      html {
+        background-image: url('/static/assets/main_farm.jpeg');
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+        background-attachment: fixed; /* Parallax effect */
+        height: 100%;
+      }
+    </style>
+    <div class="container header__content">
+      <h1 class="logo">🌾 CropVista</h1>
+      <nav class="nav">
+        <a href="#">Home</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container flash-messages">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <script>
+      // Wait for the DOM to be fully loaded (good practice)
+      document.addEventListener('DOMContentLoaded', (event) => {
+    
+        // Select all elements with the class 'alert'
+        const alertElements = document.querySelectorAll('.alert');
+    
+        // Set the duration in milliseconds (10 seconds = 10000 ms)
+        const duration = 10000;
+        // Set the fade out time (must match CSS transition duration)
+        const fadeOutTime = 500; // 0.5 seconds = 500 ms
+    
+        // Loop through each alert element found
+        alertElements.forEach(function(alertElement) {
+    
+          // Set a timer to start the hiding process after 'duration'
+          const hideTimeout = setTimeout(() => {
+            // Start fading out by setting opacity to 0 (or adding a 'hide' class)
+            alertElement.style.opacity = '0';
+            // Or: alertElement.classList.add('hide'); // If using the .hide CSS class approach
+    
+            // Set another timer to remove the element *after* the fade transition completes
+            const removeTimeout = setTimeout(() => {
+              alertElement.style.display = 'none'; // Hide it completely
+              // Or optionally remove it from the DOM entirely:
+              // alertElement.remove();
+            }, fadeOutTime); // Wait for the transition to finish
+    
+          }, duration); // Wait 10 seconds before starting fade
+    
+          // Optional: Clear timeouts if the user clicks the alert to dismiss it early
+          alertElement.addEventListener('click', () => {
+              clearTimeout(hideTimeout);
+              clearTimeout(removeTimeout); // Make sure to clear the second timeout too if defined
+              alertElement.style.opacity = '0'; // Start fade immediately on click
+              setTimeout(() => {
+                  alertElement.style.display = 'none'; // Hide after fade on click
+                  // Or: alertElement.remove();
+              }, fadeOutTime);
+          });
+    
+        });
+      });
+    </script>
+    </body> // Ensure script is before closing body tag
+    </html>
+
+    <!-- Hero Section -->
+    <div class="container">
+      <section class="hero-section" style="background: url('/static/images/hero-bg.jpg') center/cover no-repeat;">
+        <div class="container hero__content">
+          <div class="hero__text" data-aos="fade-right">
+            <h2>Smart Crop Disease Detection</h2>
+            <p>AI-powered diagnosis and treatment advice—empowering farmers with cutting-edge technology to optimize crop health and achieve a healthier, more bountiful harvest</p>
+          </div>
+
+          <!-- Upload Box -->
+          <div class="upload-card" id="upload">
+            <h3>Upload Image</h3>
+            {% if file_path %}
+            <div class="result">
+              <h4>{{ label }}</h4>
+              <img src="{{ url_for('static', filename=file_path) }}" alt="Prediction Result" class="uploaded-image" />
+              <button onclick="window.location.href='/'" class="btn btn--secondary">Upload Another</button>
+            </div>
+            {% else %}
+            <form id="uploadForm" method="POST" enctype="multipart/form-data">
+              <label class="upload-box">
+                <input type="file" name="file" accept="image/*" hidden id="fileInput" />
+                <div class="upload-area" id="uploadArea">
+                  <i class='bx bx-cloud-upload icon'></i>
+                  <p>Click to upload crop image</p>
+                  <img id="previewImg" alt="Preview" />
+                </div>
+              </label>
+              <div class="loader" id="loadingSpinner"></div>
+              <div class="btn-group">
+                <button type="button" id="selectButton" class="btn btn--primary">Select Image</button>
+                <button type="submit" id="predictButton" class="btn btn--secondary">Predict</button>
+              </div>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="features container">
+      <div class="feature-box" data-aos="fade-up">
+        <i class='bx bx-search'></i>
+        <h4>Instant Detection</h4>
+        <p>Real-time identification of plant diseases using advanced AI.</p>
+      </div>
+      <div class="feature-box" data-aos="fade-up" data-aos-delay="150">
+        <i class='bx bx-leaf'></i>
+        <h4>Healthy Crops</h4>
+        <p>Improve your yield with proactive and informed care.</p>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="about-us container" id="about" data-aos="fade-up">
+      <h3>About CropVista</h3>
+      <p>CropVista is dedicated to revolutionizing crop health management through the power of artificial intelligence. We understand the challenges faced by farmers and gardeners in identifying plant diseases quickly and accurately. Delays or misdiagnosis can lead to significant crop losses, impacting livelihoods and food security.<br><br>
+        Our core mission is to empower growers with accessible, cutting-edge technology. CropVista provides an AI-powered platform designed to help detect crop diseases early, enabling timely intervention to reduce losses and improve overall productivity. By simply uploading an image of a potentially affected plant leaf, users can leverage our advanced image recognition capabilities for rapid identification.<br><br>
+        Under the hood, CropVista utilizes a sophisticated Convolutional Neural Network (CNN) model, built using industry-standard tools like TensorFlow and Keras, to achieve high-accuracy predictions across a variety of diseases and crop species. Our intuitive web interface, powered by a Flask backend server, ensures a seamless user experience from image upload to result presentation.<br><br>
+        We believe in bridging the gap between agriculture and artificial intelligence, building practical tools that contribute to more sustainable farming practices and help ensure food security globally. CropVista is continuously evolving, and we are actively developing a comprehensive management system to provide tailored recommendations and support for effective crop care. Join us in cultivating a healthier future for agriculture.
+      </p>
+    </section>
+
+    <!-- Contact -->
+    <section class="contact container" id="contact" data-aos="fade-up">
+      <h3>Contact Us</h3>
+      <div class="contact__wrapper">
+        <div class="contact__info">
+          <p>Have questions or feedback? We'd love to hear from you.</p>
+          <p>Email us at <a href="mailto:info@cropvista.example.com">info@cropvista.example.com</a></p>
+          <div class="contact__socials">
+            <a href="#" aria-label="Twitter"><i class='bx bxl-twitter'></i></a>
+            <a href="#" aria-label="Facebook"><i class='bx bxl-facebook'></i></a>
+            <a href="#" aria-label="LinkedIn"><i class='bx bxl-linkedin'></i></a>
+          </div>
+          <div class="contact__form">
+            <form action="/contact" method="POST" id="contactForm">
+              <div class="form-group">
+                <input type="text" name="name" placeholder="Your Name" required />
+              </div>
+              <div class="form-group">
+                <input type="email" name="email" placeholder="Your Email" required />
+              </div>
+              <div class="form-group">
+                <textarea name="message" rows="5" placeholder="Your Message" required></textarea>
+              </div>
+              <button type="submit" class="btn btn--primary">Send Message</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2025 CropVista. All rights reserved. Piyush Kaura.</p>
+    </div>
+  </footer>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  <script>
+    AOS.init({ duration: 800, once: true });
+
+    const uploadForm = document.getElementById('uploadForm');
+    if (uploadForm) {
+      const fileInput = document.getElementById('fileInput');
+      const selectButton = document.getElementById('selectButton');
+      const predictButton = document.getElementById('predictButton');
+      const uploadArea = document.getElementById('uploadArea');
+      const previewImg = document.getElementById('previewImg');
+      const loadingSpinner = document.getElementById('loadingSpinner');
+
+      selectButton.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            previewImg.style.display = 'block';
+            uploadArea.classList.add('preview-active');
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      uploadForm.addEventListener('submit', (e) => {
+        if (!fileInput.files.length) {
+          e.preventDefault();
+          alert("Please upload an image!");
+          return;
+        }
+        loadingSpinner.style.display = 'block';
+        predictButton.disabled = true;
+        selectButton.disabled = true;
+        predictButton.textContent = 'Predicting...';
+      });
+    }
+  </script>
+</body>
+</html>
